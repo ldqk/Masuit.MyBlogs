@@ -102,7 +102,7 @@ public class Startup
         services.AddResponseCache();
         services.AddHangfireServer().AddHangfire((serviceProvider, configuration) =>
         {
-            configuration.UseActivator(new HangfireActivator(serviceProvider));
+            configuration.UseActivator(new HangfireActivator(serviceProvider.GetRequiredService<IServiceScopeFactory>()));
             configuration.UseFilter(new AutomaticRetryAttribute());
             configuration.UseMemoryStorage();
         }); //配置hangfire

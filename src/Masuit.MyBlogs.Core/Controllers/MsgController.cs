@@ -17,7 +17,7 @@ namespace Masuit.MyBlogs.Core.Controllers;
 /// <summary>
 /// 留言板和站内信
 /// </summary>
-public sealed class MsgController : BaseController
+public sealed class MsgController(IBackgroundJobClient jobClient) : BaseController
 {
     /// <summary>
     /// 留言
@@ -221,7 +221,7 @@ public sealed class MsgController : BaseController
             if (msg.ParentId == null)
             {
                 //新评论，只通知博主
-                BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客新留言：", content.Set("link", Url.Action("Index", "Msg", new { cid = msg.Id }, Request.Scheme)).Render(false), email, ip));
+                jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客新留言：", content.Set("link", Url.Action("Index", "Msg", new { cid = msg.Id }, Request.Scheme)).Render(false), email, ip));
             }
             else
             {
@@ -230,13 +230,13 @@ public sealed class MsgController : BaseController
                 string link = Url.Action("Index", "Msg", new { cid = msg.Id }, Request.Scheme);
                 foreach (var s in emails)
                 {
-                    BackgroundJob.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]} 留言回复：", content.Set("link", link).Render(false), s, ip));
+                    jobClient.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]} 留言回复：", content.Set("link", link).Render(false), s, ip));
                 }
             }
             return ResultData(null, true, "留言发表成功，服务器正在后台处理中，这会有一定的延迟，稍后将会显示到列表中！");
         }
 
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客新留言(待审核)：", content.Set("link", Url.Action("Index", "Msg", new
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客新留言(待审核)：", content.Set("link", Url.Action("Index", "Msg", new
         {
             cid = msg.Id
         }, Request.Scheme)).Render(false) + "<p style='color:red;'>(待审核)</p>", email, ip));
@@ -261,7 +261,7 @@ public sealed class MsgController : BaseController
             var link = Url.Action("Index", "Msg", new { cid = id }, Request.Scheme);
             foreach (var s in emails)
             {
-                BackgroundJob.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]} 留言回复：", content.Set("link", link).Render(false), s, ClientIP.ToString()));
+                jobClient.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]} 留言回复：", content.Set("link", link).Render(false), s, ClientIP.ToString()));
             }
         }
 

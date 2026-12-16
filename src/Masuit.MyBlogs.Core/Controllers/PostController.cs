@@ -34,7 +34,7 @@ namespace Masuit.MyBlogs.Core.Controllers;
 /// <summary>
 /// 文章管理
 /// </summary>
-public sealed class PostController : BaseController
+public sealed class PostController(IBackgroundJobClient jobClient) : BaseController
 {
     public IPostService PostService { get; set; }
 
@@ -81,7 +81,7 @@ public sealed class PostController : BaseController
         {
             if (string.IsNullOrEmpty(HttpContext.Session.Get<string>("post" + id)))
             {
-                BackgroundJob.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
+                jobClient.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
                 HttpContext.Session.Set("post" + id, id.ToString());
             }
 
@@ -122,13 +122,13 @@ public sealed class PostController : BaseController
 
         if (string.IsNullOrEmpty(HttpContext.Session.Get<string>("post" + id)))
         {
-            BackgroundJob.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
+            jobClient.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
             HttpContext.Session.Set("post" + id, id.ToString());
         }
 
         if (post.LimitMode == RegionLimitMode.OnlyForSearchEngine)
         {
-            BackgroundJob.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
+            jobClient.Enqueue<IHangfireBackJob>(job => job.RecordPostVisit(id, ip, Request.Headers[HeaderNames.Referer].ToString(), Request.GetDisplayUrl()));
         }
 
         return View(post);
@@ -336,7 +336,7 @@ public sealed class PostController : BaseController
             .Set("link", Url.Action("Details", "Post", new { id = p.Id }, Request.Scheme))
             .Set("time", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))
             .Set("title", p.Title).Render();
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "有访客投稿：", content, CommonHelper.SystemSettings["ReceiveEmail"], p.IP));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "有访客投稿：", content, CommonHelper.SystemSettings["ReceiveEmail"], p.IP));
         return ResultData(p.ToDto(), message: "文章发表成功，待站长审核通过以后将显示到列表中！");
     }
 
@@ -434,7 +434,7 @@ public sealed class PostController : BaseController
 
         var token = ValidateCode.CreateValidateCode(6);
         RedisHelper.Set("token:" + email, token, 86400);
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客访问验证码", $"{Request.Host}本次验证码是：<span style='color:red'>{token}</span>，有效期为24h，请按时使用！", email, ClientIP.ToString()));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客访问验证码", $"{Request.Host}本次验证码是：<span style='color:red'>{token}</span>，有效期为24h，请按时使用！", email, ClientIP.ToString()));
         RedisHelper.Set("get:" + email, token, 120);
         return ResultData(null);
     }
@@ -541,7 +541,7 @@ public sealed class PostController : BaseController
             .Set("host", "//" + Request.Host)
             .Set("id", merge.Id.ToString())
             .Render();
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send("博客文章修改请求：", content, CommonHelper.SystemSettings["ReceiveEmail"], merge.IP));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send("博客文章修改请求：", content, CommonHelper.SystemSettings["ReceiveEmail"], merge.IP));
         return ResultData(null, true, "您的修改请求已提交，已进入审核状态，感谢您的参与！");
     }
 
@@ -891,7 +891,7 @@ public sealed class PostController : BaseController
             post.Status = Status.Schedule;
             post.PostDate = timespan.Value.ToUniversalTime();
             post.ModifyDate = timespan.Value.ToUniversalTime();
-            BackgroundJob.Enqueue<IHangfireBackJob>(job => job.PublishPost(post));
+            jobClient.Enqueue<IHangfireBackJob>(job => job.PublishPost(post));
             return ResultData(post.ToDto(), message: $"文章于{timespan.Value:yyyy-MM-dd HH:mm:ss}将会自动发表！");
         }
 

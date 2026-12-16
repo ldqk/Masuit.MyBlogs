@@ -16,7 +16,7 @@ namespace Masuit.MyBlogs.Core.Controllers;
 /// <summary>
 /// 评论管理
 /// </summary>
-public sealed class CommentController : BaseController
+public sealed class CommentController(IBackgroundJobClient jobClient) : BaseController
 {
     public ICommentService CommentService { get; set; }
 
@@ -152,7 +152,7 @@ public sealed class CommentController : BaseController
                 //新评论，只通知博主和楼主
                 foreach (var s in emails)
                 {
-                    BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客文章新评论：", content.Set("link", Url.Action("Details", "Post", new { id = comment.PostId, cid = comment.Id }, Request.Scheme) + "#comment").Render(false), s, comment.IP));
+                    jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客文章新评论：", content.Set("link", Url.Action("Details", "Post", new { id = comment.PostId, cid = comment.Id }, Request.Scheme) + "#comment").Render(false), s, comment.IP));
                 }
             }
             else
@@ -164,7 +164,7 @@ public sealed class CommentController : BaseController
                 string link = Url.Action("Details", "Post", new { id = comment.PostId, cid = comment.Id }, Request.Scheme) + "#comment";
                 foreach (var s in emails)
                 {
-                    BackgroundJob.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]}文章评论回复：", content.Set("link", link).Render(false), s, comment.IP));
+                    jobClient.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]}文章评论回复：", content.Set("link", link).Render(false), s, comment.IP));
                 }
             }
             return ResultData(null, true, "评论发表成功，服务器正在后台处理中，这会有一定的延迟，稍后将显示到评论列表中");
@@ -172,7 +172,7 @@ public sealed class CommentController : BaseController
 
         foreach (var s in emails)
         {
-            BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客文章新评论(待审核)：", content.Set("link", Url.Action("Details", "Post", new { id = comment.PostId, cid = comment.Id }, Request.Scheme) + "#comment").Render(false) + "<p style='color:red;'>(待审核)</p>", s, comment.IP));
+            jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "|博客文章新评论(待审核)：", content.Set("link", Url.Action("Details", "Post", new { id = comment.PostId, cid = comment.Id }, Request.Scheme) + "#comment").Render(false) + "<p style='color:red;'>(待审核)</p>", s, comment.IP));
         }
 
         return ResultData(null, true, "评论成功，待审核通过以后显示");
@@ -299,7 +299,7 @@ public sealed class CommentController : BaseController
             }, Request.Scheme) + "#comment";
             foreach (var email in emails)
             {
-                BackgroundJob.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]}文章评论回复：", content.Set("link", link).Render(false), email, ClientIP.ToString()));
+                jobClient.Enqueue<IMailSender>(sender => sender.Send($"{Request.Host}{CommonHelper.SystemSettings["Title"]}文章评论回复：", content.Set("link", link).Render(false), email, ClientIP.ToString()));
             }
 
             return ResultData(null, true, "审核通过！");

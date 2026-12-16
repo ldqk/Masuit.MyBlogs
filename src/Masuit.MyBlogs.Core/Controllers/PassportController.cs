@@ -17,7 +17,7 @@ namespace Masuit.MyBlogs.Core.Controllers;
 /// 登录授权
 /// </summary>
 [ApiExplorerSettings(IgnoreApi = true), ServiceFilter(typeof(FirewallAttribute))]
-public sealed class PassportController : Controller
+public sealed class PassportController(IBackgroundJobClient jobClient) : Controller
 {
     /// <summary>
     /// 用户
@@ -134,7 +134,7 @@ public sealed class PassportController : Controller
         }
 
         LoginSessionService.SignIn(HttpContext, userInfo, remem);
-        BackgroundJob.Enqueue<IHangfireBackJob>(job => job.LoginRecord(userInfo, ClientIP, LoginType.Default));
+        jobClient.Enqueue<IHangfireBackJob>(job => job.LoginRecord(userInfo, ClientIP, LoginType.Default));
         string refer = Request.Cookies["refer"];
         Response.Cookies.Delete(nameof(RsaKey.PublicKey), new CookieOptions()
         {

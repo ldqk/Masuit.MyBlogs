@@ -18,18 +18,20 @@ public class RequestInterceptMiddleware
     private readonly RequestDelegate _next;
     private readonly IRequestLogger _requestLogger;
     private readonly IFirewallService _firewallService;
-
+    private readonly IBackgroundJobClient _jobClient;
     /// <summary>
     /// 构造函数
     /// </summary>
     /// <param name="next"></param>
     /// <param name="requestLogger"></param>
     /// <param name="firewallService"></param>
-    public RequestInterceptMiddleware(RequestDelegate next, IRequestLogger requestLogger, IFirewallService firewallService)
+    /// <param name="jobClient"></param>
+    public RequestInterceptMiddleware(RequestDelegate next, IRequestLogger requestLogger, IFirewallService firewallService, IBackgroundJobClient jobClient)
     {
         _next = next;
         _requestLogger = requestLogger;
         _firewallService = firewallService;
+        _jobClient = jobClient;
     }
 
     public Task Invoke(HttpContext context)
@@ -103,7 +105,7 @@ public class RequestInterceptMiddleware
                             "gitee.io",
                         }))
                     {
-                        BackgroundJob.Enqueue<IHangfireBackJob>(job => job.UpdateLinkWeight(referer, ip));
+                        _jobClient.Enqueue<IHangfireBackJob>(job => job.UpdateLinkWeight(referer, ip));
                     }
                 }
                 catch

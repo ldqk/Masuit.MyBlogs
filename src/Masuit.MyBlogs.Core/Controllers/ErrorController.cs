@@ -2,17 +2,18 @@
 using Hangfire;
 using Masuit.MyBlogs.Core.Common.Mails;
 using Masuit.MyBlogs.Core.Configs;
+using Masuit.MyBlogs.Core.Extensions;
 using Masuit.MyBlogs.Core.Extensions.Firewall;
-using Masuit.Tools.Mime;
 using Masuit.Tools.Core.Validator;
 using Masuit.Tools.Logging;
+using Masuit.Tools.Mime;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Net.Http.Headers;
 using System.Diagnostics;
+using System.Net;
 using System.Text;
 using System.Web;
 using SameSiteMode = Microsoft.AspNetCore.Http.SameSiteMode;
-using Masuit.MyBlogs.Core.Extensions;
 
 namespace Masuit.MyBlogs.Core.Controllers;
 
@@ -20,7 +21,7 @@ namespace Masuit.MyBlogs.Core.Controllers;
 /// 错误页
 /// </summary>
 [ApiExplorerSettings(IgnoreApi = true)]
-public sealed class ErrorController : Controller
+public sealed class ErrorController(IBackgroundJobClient jobClient) : Controller
 {
     public IRedisClient RedisClient { get; set; }
 
@@ -213,7 +214,7 @@ public sealed class ErrorController : Controller
 
         var token = ValidateCode.CreateValidateCode(6);
         RedisClient.Set("token:" + email, token, 86400);
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客访问验证码", $"您本次验证码是：<span style='color:red'>{token}</span>，有效期为24h，请按时使用！", email, HttpContext.Connection.RemoteIpAddress.ToString()));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客访问验证码", $"您本次验证码是：<span style='color:red'>{token}</span>，有效期为24h，请按时使用！", email, HttpContext.Connection.RemoteIpAddress.ToString()));
         RedisClient.Set("get:" + email, token, 120);
         return ResultData(null);
     }

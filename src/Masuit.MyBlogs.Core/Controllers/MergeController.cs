@@ -9,7 +9,7 @@ using Masuit.Tools.TextDiff;
 namespace Masuit.MyBlogs.Core.Controllers;
 
 [Route("merge/")]
-public sealed class MergeController : AdminController
+public sealed class MergeController(IBackgroundJobClient jobClient) : AdminController
 {
     public IPostMergeRequestService PostMergeRequestService { get; set; }
 
@@ -94,7 +94,7 @@ public sealed class MergeController : AdminController
 
         string link = Request.Scheme + "://" + Request.Host + "/" + merge.Post.Id;
         string content = new Template(await new FileInfo(HostEnvironment.WebRootPath + "/template/merge-pass.html").ShareReadWrite().ReadAllTextAsync(Encoding.UTF8)).Set("link", link).Set("title", merge.Post.Title).Render();
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "博客你提交的修改已通过", content, merge.ModifierEmail, "127.0.0.1"));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "博客你提交的修改已通过", content, merge.ModifierEmail, "127.0.0.1"));
         return ResultData(null, true, "文章合并完成！");
     }
 
@@ -131,7 +131,7 @@ public sealed class MergeController : AdminController
 
         var link = Request.Scheme + "://" + Request.Host + "/" + merge.Post.Id + "/merge/" + id;
         var content = new Template(await new FileInfo(HostEnvironment.WebRootPath + "/template/merge-reject.html").ShareReadWrite().ReadAllTextAsync(Encoding.UTF8)).Set("link", link).Set("title", merge.Post.Title).Set("reason", reason).Render();
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "博客你提交的修改已被拒绝", content, merge.ModifierEmail, "127.0.0.1"));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(CommonHelper.SystemSettings["Title"] + "博客你提交的修改已被拒绝", content, merge.ModifierEmail, "127.0.0.1"));
         return ResultData(null, true, "合并已拒绝！");
     }
 

@@ -7,7 +7,7 @@ using Masuit.Tools.Core.Validator;
 
 namespace Masuit.MyBlogs.Core.Controllers;
 
-public sealed class ValidateController : BaseController
+public sealed class ValidateController(IBackgroundJobClient jobClient) : BaseController
 {
     /// <summary>
     /// 发送验证码
@@ -31,7 +31,7 @@ public sealed class ValidateController : BaseController
 
         string code = ValidateCode.CreateValidateCode(6);
         RedisHelper.Set("code:" + email, code, 86400);
-        BackgroundJob.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客验证码", $"{Request.Host}本次验证码是：<span style='color:red'>{code}</span>，有效期为24h，请按时使用！", email, ClientIP.ToString()));
+        jobClient.Enqueue<IMailSender>(sender => sender.Send(Request.Host + "博客验证码", $"{Request.Host}本次验证码是：<span style='color:red'>{code}</span>，有效期为24h，请按时使用！", email, ClientIP.ToString()));
         RedisHelper.Set("get:" + email, code, 120);
 #if !DEBUG
         return ResultData(null, true, "验证码发送成功！");
