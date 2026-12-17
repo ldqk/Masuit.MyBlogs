@@ -148,13 +148,16 @@ public sealed class NoticeController : BaseController
     /// <param name="page"></param>
     /// <param name="size"></param>
     /// <param name="keywords"></param>
+    /// <param name="status"></param>
     /// <returns></returns>
     [HttpPost,MyAuthorize]
-    public ActionResult GetPageData([Range(1, int.MaxValue, ErrorMessage = "页码必须大于0")] int page = 1, [Range(1, 50, ErrorMessage = "页大小必须在0到50之间")] int size = 15, string keywords = null)
+    public ActionResult GetPageData([Range(1, int.MaxValue, ErrorMessage = "页码必须大于0")] int page = 1, [Range(1, 50, ErrorMessage = "页大小必须在0到50之间")] int size = 15, string keywords = null, NoticeStatus? status = null)
     {
         Expression<Func<Notice, bool>> where = n => true;
 
-        var list = NoticeService.GetPagesNoTracking(page, size, where.AndIf(!string.IsNullOrWhiteSpace(keywords), n => n.Title.Contains(keywords) || n.Content.Contains(keywords)), n => n.ModifyDate, false);
+        var list = NoticeService.GetPagesNoTracking(page, size, where
+            .AndIf(!string.IsNullOrWhiteSpace(keywords), n => n.Title.Contains(keywords) || n.Content.Contains(keywords))
+            .AndIf(status.HasValue, n => n.NoticeStatus == status.Value), n => n.ModifyDate, false);
         foreach (var n in list.Data)
         {
             n.ModifyDate = n.ModifyDate.ToTimeZone(HttpContext.Session.Get<string>(SessionKey.TimeZone));

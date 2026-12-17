@@ -45,7 +45,7 @@
         <PackageReference Include="CHTCHSConv" Version="1.0.0" />
         <PackageReference Include="CLRStats" Version="1.0.0" />
         <PackageReference Include="Dispose.Scope.AspNetCore" Version="1.0.0" />
-        <PackageReference Include="EFCoreSecondLevelCacheInterceptor" Version="5.6.2" />
+        <PackageReference Include="EFCoreSecondLevelCacheInterceptor" Version="5.6.3" />
         <PackageReference Include="EntityFrameworkCore.Exceptions.PostgreSQL" Version="11.0.0" />
         <PackageReference Include="FreeRedis" Version="1.5.5" />
         <PackageReference Include="Hangfire" Version="1.8.25" />
@@ -62,7 +62,7 @@
         <PackageReference Include="MiniProfiler.EntityFrameworkCore" Version="4.5.4" />
         <PackageReference Include="PanGu.HighLight" Version="1.0.0" />
         <PackageReference Include="Riok.Mapperly" Version="4.3.1" />
-        <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.0" />
+        <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.1" />
         <PackageReference Include="TimeZoneConverter" Version="8.0.1" />
         <PackageReference Include="WilderMinds.RssSyndication" Version="1.7.1" />
         <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />

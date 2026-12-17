@@ -10,10 +10,11 @@
             <q-btn color="primary" icon="add" label="新建公告" to="/notice/write" />
           </q-btn-group>
         </div>
-        <div class="text-right">
+        <div class="row items-center q-gutter-sm">
+          <q-select v-model="searchStatus" :options="statusOptions" label="状态" outlined dense clearable map-options emit-value style="min-width: 150px" @update:model-value="onSearch" />
           <q-input v-model="searchKeyword" outlined dense placeholder="全局搜索">
             <template v-slot:append>
-              <q-btn dense color="info" icon="search" @click="loadPageData" :loading="loading" label="搜索" />
+              <q-btn dense color="info" icon="search" @click="onSearch" :loading="loading" label="搜索" />
             </template>
           </q-input>
         </div>
@@ -134,6 +135,12 @@ interface ApiResponse {
 
 // 响应式数据
 const searchKeyword = ref('')
+const searchStatus = ref<number | null>(null)
+const statusOptions = [
+  { label: '未生效', value: 0 },
+  { label: '正常', value: 1 },
+  { label: '已失效或下架', value: 2 }
+]
 const tableRef = ref()
 const loading = ref(false)
 const tableData = ref<Notice[]>([])
@@ -163,7 +170,14 @@ const getStatusText = (status: number): string => {
 const loadPageData = async () => {
   loading.value = true
   try {
-    const response = await api.post(`/notice/getpagedata?page=${pagination.value.page}&size=${pagination.value.size}&keywords=${searchKeyword.value}`) as ApiResponse
+    const response = await api.post('/notice/getpagedata', null, {
+      params: {
+        page: pagination.value.page,
+        size: pagination.value.size,
+        keywords: searchKeyword.value,
+        status: searchStatus.value
+      }
+    }) as ApiResponse
 
     if (response?.Data) {
       tableData.value = response.Data
@@ -177,6 +191,11 @@ const loadPageData = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const onSearch = () => {
+  pagination.value.page = 1
+  loadPageData()
 }
 
 // 页码变化
@@ -208,8 +227,7 @@ const changeState = async (row: Notice) => {
   const response = await api.get(`/notice/ChangeState/${row.Id}`) as ApiResponse
   if (response?.Success) {
     toast.success(response.Message || '状态修改成功', { autoClose: 2000, position: 'top-center' })
-    // 切换状态：1 <-> 2
-    row.NoticeStatus = 3 - row.NoticeStatus
+    await loadPageData()
   } else {
     toast.error(response?.Message || '状态修改失败', { autoClose: 2000, position: 'top-center' })
   }
