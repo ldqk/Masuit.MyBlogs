@@ -218,9 +218,17 @@ public sealed class FileController : AdminController
                 });
 
             case "createFolder":
+                var safeRoot = Path.GetFullPath(root);
+                var targetPath = Path.GetFullPath(Path.Combine(safeRoot, req.NewPath?.TrimStart('\\', '/') ?? string.Empty));
+                if (!targetPath.Equals(safeRoot, StringComparison.OrdinalIgnoreCase) &&
+                    !targetPath.StartsWith(safeRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest("Invalid path");
+                }
+
                 list.Add(new
                 {
-                    success = Directory.CreateDirectory(Path.Combine(root, req.NewPath.TrimStart('\\', '/'))).Exists.ToString()
+                    success = Directory.CreateDirectory(targetPath).Exists.ToString()
                 });
                 break;
 
