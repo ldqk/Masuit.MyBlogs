@@ -42,6 +42,20 @@ public class UploadHandler(HttpContext context, UploadConfig config) : Handler(c
             var stream = file.OpenReadStream();
             try
             {
+                if (Path.GetExtension(uploadFileName).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!SafeSvg.IsSafe(stream))
+                    {
+                        Result.State = UploadState.TypeNotAllow;
+                        return WriteResult();
+                    }
+
+                    await stream.SaveFileAsync(AppContext.BaseDirectory + "wwwroot" + savePath);
+                    Result.Url = savePath;
+                    Result.State = UploadState.Success;
+                    continue;
+                }
+
                 var stream2 = stream.AddWatermark();
                 var format = stream2.DetectFiletype();
                 stream2.Position = 0;

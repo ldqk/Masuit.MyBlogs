@@ -207,18 +207,42 @@ public sealed class UploadController : Controller
     public async Task<ActionResult> UploadFile(IFormFile file, CancellationToken cancellationToken)
     {
         string path;
-        string filename = SnowFlake.GetInstance().GetUniqueId() + Path.GetExtension(file.FileName);
+        var extension = Path.GetExtension(file.FileName);
+        string filename = SnowFlake.GetInstance().GetUniqueId() + extension;
         var pathBase = CommonHelper.SystemSettings.GetOrAdd("UploadPath", "upload").Trim('/', '\\');
+        if (extension.Equals(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            await using var svg = file.OpenReadStream();
+            if (!SafeSvg.IsSafe(svg))
+            {
+                return ResultData(null, false, "SVG 文件不安全、格式错误或超过大小限制！");
+            }
+
+            path = Path.Combine(HostEnvironment.WebRootPath, pathBase, "images", filename);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                await svg.CopyToAsync(output, cancellationToken);
+                return ResultData(path[HostEnvironment.WebRootPath.Length..].Replace("\\", "/"));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogManager.Error(e.Demystify());
+                return ResultData(null, false, "文件上传失败！");
+            }
+        }
+
         switch (file.ContentType)
         {
             case var _ when file.ContentType.StartsWith("image"):
                 {
-                    await using var stream = file.OpenReadStream();
+                    if (file.ContentType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase) ||
+                        !new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".ico" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                    {
+                        return ResultData(null, false, "图片文件扩展名不正确！");
+                    }
                     path = Path.Combine(HostEnvironment.WebRootPath, pathBase, "images", filename);
-                    var dir = Path.GetDirectoryName(path);
-                    Directory.CreateDirectory(dir);
-                    await using var fs = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite);
-                    await file.CopyToAsync(fs, CancellationToken.None);
                     break;
                 }
             case var _ when file.ContentType.StartsWith("audio") || file.ContentType.StartsWith("video"):

@@ -2463,6 +2463,61 @@ Custom bottom spacer
   word-break: break-word;
 }
 
+.ueditor-content table,
+.article-content table,
+.encrypted-content table {
+  display: table;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: normal;
+}
+
+.ueditor-content td,
+.ueditor-content th,
+.article-content td,
+.article-content th,
+.encrypted-content td,
+.encrypted-content th {
+  padding: 5px 10px;
+  border: 1px solid #ddd;
+  text-indent: 0;
+}
+
+.ueditor-content th,
+.article-content th,
+.encrypted-content th {
+  border-top: 1px solid #bbb;
+  background: #f7f7f7;
+}
+
+.ueditor-content table tr.firstRow th,
+.article-content table tr.firstRow th,
+.encrypted-content table tr.firstRow th {
+  border-top-width: 2px;
+}
+
+.ueditor-content caption,
+.article-content caption,
+.encrypted-content caption {
+  padding: 3px;
+  border: 1px dashed #ddd;
+  border-bottom: 0;
+  text-align: center;
+}
+
+.ueditor-content tr.ue-table-interlace-color-single td,
+.article-content tr.ue-table-interlace-color-single td,
+.encrypted-content tr.ue-table-interlace-color-single td {
+  background: #fcfcfc;
+}
+
+.ueditor-content tr.ue-table-interlace-color-double td,
+.article-content tr.ue-table-interlace-color-double td,
+.encrypted-content tr.ue-table-interlace-color-double td {
+  background: #f7faff;
+}
+
 .encrypted-content {
   line-height: 1.84;
   background: #f9f6ff;

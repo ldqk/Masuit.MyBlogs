@@ -173,6 +173,12 @@ namespace Masuit.MyBlogs.Core
                     context.Context.Response.Headers[HeaderNames.Expires] = DateTime.Now.AddDays(7).ToString("R");
                     //context.Context.Response.Headers[HeaderNames.ContentSecurityPolicy] = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.bootcdn.net";
                     context.Context.Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
+                    var uploadPath = "/" + CommonHelper.SystemSettings.GetOrAdd("UploadPath", "upload").Trim('/', '\\');
+                    if (context.Context.Request.Path.StartsWithSegments(uploadPath, StringComparison.OrdinalIgnoreCase) &&
+                        Path.GetExtension(context.File.Name).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Context.Response.Headers[HeaderNames.ContentSecurityPolicy] = "default-src 'none'; style-src 'none'; sandbox";
+                    }
                 };
                 options.ContentTypeProvider = new FileExtensionContentTypeProvider(MimeMapper.MimeTypes);
                 options.HttpsCompression = HttpsCompressionMode.Compress;
