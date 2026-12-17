@@ -59,7 +59,8 @@ public sealed class PassportController(IBackgroundJobClient jobClient) : Control
         var keys = RsaCrypt.GenerateRsaKeys(RsaKeyType.PKCS1);
         Response.Cookies.Append(nameof(keys.PublicKey), keys.PublicKey, new CookieOptions()
         {
-            SameSite = SameSiteMode.Lax
+            SameSite = SameSiteMode.Lax,
+            Secure = true
         });
         HttpContext.Session.Set(nameof(keys.PrivateKey), keys.PrivateKey);
         string from = Request.Query["from"];
@@ -67,7 +68,8 @@ public sealed class PassportController(IBackgroundJobClient jobClient) : Control
         {
             Response.Cookies.Append("refer", from, new CookieOptions()
             {
-                SameSite = SameSiteMode.Lax
+                SameSite = SameSiteMode.Lax,
+                Secure = true
             });
         }
         else
