@@ -36,6 +36,7 @@ public static class SessionExtension
             context.Response.Cookies.Append("SessionID", sessionKey,new CookieOptions()
             {
                 HttpOnly = true,
+                Secure = true,
                 SameSite = SameSiteMode.Lax
             });
         }
