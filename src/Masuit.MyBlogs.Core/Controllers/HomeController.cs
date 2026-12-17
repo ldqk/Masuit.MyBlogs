@@ -313,8 +313,20 @@ public sealed class HomeController : BaseController
     [HttpGet("/sitemaps.{ext}")]
     public async Task<ActionResult> Sitemap([FromServices] IWebHostEnvironment env, string ext)
     {
+        if (string.IsNullOrWhiteSpace(ext))
+        {
+            return NotFound();
+        }
+
+        ext = ext.ToLowerInvariant();
+        var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "xml", "txt", "html" };
+        if (!allowedExts.Contains(ext))
+        {
+            return NotFound();
+        }
+
         var sitemap = Path.Combine(env.WebRootPath, "sitemap." + ext);
-        if (System.IO.File.Exists(sitemap)&& MimeMapper.MimeTypes.ContainsKey("." + ext))
+        if (System.IO.File.Exists(sitemap) && MimeMapper.MimeTypes.ContainsKey("." + ext))
         {
             var fs = new FileInfo(sitemap).ShareReadWrite();
             switch (ext)
